@@ -1,9 +1,10 @@
 #include "SyntaxAnalyzer.h"
 #include <stdexcept>
+#include <stack>
 
 void SyntaxAnalyzer::validate(const std::vector<Token>& tokens) const {
     State state = State::ExpectOperand;
-    std::size_t depth = 0;
+    std::stack<bool> parentheses;
 
     if (tokens.empty()) {
         throw std::runtime_error("Syntax error: empty expression");
@@ -26,8 +27,21 @@ void SyntaxAnalyzer::validate(const std::vector<Token>& tokens) const {
                     type == TokenType::Variable) {
                     state = State::ExpectOperator;
                 }
+                else if (type == TokenType::Function) {
+                    if (i + 1 == tokens.size() or
+                        tokens[i + 1].type != TokenType::LeftParen) {
+                        throw std::runtime_error(
+                            "Syntax error: expected '(' after function"
+                        );
+                    }
+                }
                 else if (type == TokenType::LeftParen) {
-                    depth++;
+                    bool isFunction = (
+                        i != 0 and
+                        tokens[i - 1].type == TokenType::Function
+                    );
+
+                    parentheses.push(isFunction);
                 }
                 else if (type == TokenType::UnaryPlus or
                          type == TokenType::UnaryMinus) {
@@ -46,12 +60,22 @@ void SyntaxAnalyzer::validate(const std::vector<Token>& tokens) const {
                     state = State::ExpectOperand;
                 }
                 else if (type == TokenType::RightParen) {
-                    if (depth == 0) {
+                    if (parentheses.empty()) {
                         throw std::runtime_error(
                             "Syntax error: unexpected closing parenthesis"
                         );
                     }
-                    depth--;
+
+                    parentheses.pop();
+                }
+                else if (type == TokenType::Comma) {
+                    if (parentheses.empty() or !parentheses.top()) {
+                        throw std::runtime_error(
+                            "Syntax error: unexpected comma"
+                        );
+                    }
+
+                    state = State::ExpectOperand;
                 }
                 else {
                     throw std::runtime_error(
@@ -63,7 +87,7 @@ void SyntaxAnalyzer::validate(const std::vector<Token>& tokens) const {
         }
     }
 
-    if (depth != 0) {
+    if (!parentheses.empty()) {
         throw std::runtime_error("Syntax error: unclosed parenthesis");
     }
 

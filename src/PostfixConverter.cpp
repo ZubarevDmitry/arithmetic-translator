@@ -26,6 +26,7 @@ int PostfixConverter::priority(TokenType type) const {
 std::vector<Token> PostfixConverter::convert(const std::vector<Token>& tokens) const {
     std::vector<Token> postfix;
     std::stack<Token> operators;
+    std::stack<std::size_t> argumentCounts;
 
     for (std::size_t i = 0; i < tokens.size(); i++) {
         const Token& token = tokens[i];
@@ -36,8 +37,22 @@ std::vector<Token> PostfixConverter::convert(const std::vector<Token>& tokens) c
                 postfix.push_back(token);
                 break;
 
+            case TokenType::Function:
+                operators.push(token);
+                break;
+
             case TokenType::LeftParen:
                 operators.push(token);
+                argumentCounts.push(1);
+                break;
+
+            case TokenType::Comma:
+                while (operators.top().type != TokenType::LeftParen) {
+                    postfix.push_back(operators.top());
+                    operators.pop();
+                }
+
+                argumentCounts.top()++;
                 break;
 
             case TokenType::RightParen:
@@ -45,7 +60,20 @@ std::vector<Token> PostfixConverter::convert(const std::vector<Token>& tokens) c
                     postfix.push_back(operators.top());
                     operators.pop();
                 }
+
                 operators.pop();
+
+                if (!operators.empty() and
+                    operators.top().type == TokenType::Function) {
+
+                    Token function = operators.top();
+                    function.argumentCount = argumentCounts.top();
+
+                    postfix.push_back(function);
+                    operators.pop();
+                }
+
+                argumentCounts.pop();
                 break;
 
             case TokenType::UnaryPlus:
@@ -78,6 +106,9 @@ std::vector<Token> PostfixConverter::convert(const std::vector<Token>& tokens) c
                 }
 
                 operators.push(token);
+                break;
+
+            default:
                 break;
         }
     }

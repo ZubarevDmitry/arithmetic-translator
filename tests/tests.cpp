@@ -494,3 +494,120 @@ TEST(SyntaxTest, InvalidAssignment) {
         );
     }
 }
+
+
+TEST(TranslatorTest, Functions) {
+    Lexer lexer;
+    SyntaxAnalyzer syntaxAnalyzer;
+    PostfixConverter converter;
+    Evaluator evaluator;
+
+    struct Test {
+        std::string expression;
+        std::string postfix;
+        double result;
+    };
+
+    std::vector<Test> tests = {
+        {"exp(0)", "0 exp", 1},
+        {"log(E)", "E log", 1},
+        {"pow(2,3)", "2 3 pow", 8},
+        {"pow(2,pow(3,2))", "2 3 2 pow pow", 512},
+        {"pow(2+1,2)", "2 1 + 2 pow", 9},
+        {"2*pow(3,2)", "2 3 2 pow *", 18},
+        {"log(exp(2))", "2 exp log", 2},
+        {"pow(2,-3)", "2 3 u- pow", 0.125},
+        {"-exp(0)", "0 exp u-", -1},
+        {"pow(2,3)^2", "2 3 pow 2 ^", 64}
+    };
+
+    for (std::size_t i = 0; i < tests.size(); i++) {
+        SCOPED_TRACE(tests[i].expression);
+
+        std::vector<Token> tokens = lexer.tokenize(tests[i].expression);
+
+        syntaxAnalyzer.validate(tokens);
+
+        std::vector<Token> postfix = converter.convert(tokens);
+
+        std::string actualPostfix;
+
+        for (std::size_t j = 0; j < postfix.size(); j++) {
+            if (j != 0) {
+                actualPostfix += " ";
+            }
+            actualPostfix += postfix[j].lexeme;
+        }
+
+        EXPECT_EQ(actualPostfix, tests[i].postfix);
+
+        EXPECT_DOUBLE_EQ(
+            evaluator.evaluate(postfix),
+            tests[i].result
+        );
+    }
+}
+
+
+TEST(SyntaxTest, InvalidFunctionCalls) {
+    Lexer lexer;
+    SyntaxAnalyzer syntaxAnalyzer;
+
+    std::vector<std::string> expressions = {
+        "exp",
+        "exp()",
+        "pow(,2)",
+        "pow(2,)",
+        "pow(2,,3)",
+        "(2,3)",
+        "2,3",
+        "pow((2,3),4)",
+        "exp(2",
+        "abc(2)"
+    };
+
+    for (std::size_t i = 0; i < expressions.size(); i++) {
+        SCOPED_TRACE(expressions[i]);
+
+        std::vector<Token> tokens = lexer.tokenize(expressions[i]);
+
+        EXPECT_THROW(
+            syntaxAnalyzer.validate(tokens),
+            std::runtime_error
+        );
+    }
+}
+
+
+TEST(EvaluatorTest, InvalidFunctionArguments) {
+    Lexer lexer;
+    SyntaxAnalyzer syntaxAnalyzer;
+    PostfixConverter converter;
+    Evaluator evaluator;
+
+    std::vector<std::string> expressions = {
+        "exp(1,2)",
+        "log(1,2)",
+        "pow(2)",
+        "pow(2,3,4)",
+        "log(0)",
+        "log(-1)",
+        "pow(-2,0.5)",
+        "exp(1000)"
+    };
+
+    for (std::size_t i = 0; i < expressions.size(); i++) {
+        SCOPED_TRACE(expressions[i]);
+
+        std::vector<Token> tokens = lexer.tokenize(expressions[i]);
+
+        syntaxAnalyzer.validate(tokens);
+
+        std::vector<Token> postfix = converter.convert(tokens);
+
+        EXPECT_THROW(
+            evaluator.evaluate(postfix),
+            std::runtime_error
+        );
+    }
+}

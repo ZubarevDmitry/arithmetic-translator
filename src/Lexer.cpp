@@ -136,6 +136,11 @@ std::vector<Token> Lexer::tokenize(const std::string& str) const {
                     startPosition
                 });
             }
+            else if (name == "exp" or name == "log" or name == "pow") {
+                tokens.push_back({
+                    TokenType::Function, 0.0, name, startPosition
+                });
+            }
             else {
                 tokens.push_back({
                     TokenType::Variable,
@@ -196,6 +201,10 @@ std::vector<Token> Lexer::tokenize(const std::string& str) const {
 
             case ')':
                 tokens.push_back({TokenType::RightParen, 0.0, ")", position});
+                break;
+
+            case ',':
+                tokens.push_back({TokenType::Comma, 0.0, ",", position});
                 break;
 
             default:

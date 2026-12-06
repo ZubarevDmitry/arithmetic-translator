@@ -6,6 +6,7 @@
 enum class TokenType {
     Number,
     Variable,
+    Function,
     Plus,
     Minus,
     Multiply,
@@ -15,7 +16,8 @@ enum class TokenType {
     UnaryMinus,
     Assign,
     LeftParen,
-    RightParen
+    RightParen,
+    Comma
 };
 
 struct Token {
@@ -23,4 +25,5 @@ struct Token {
     double value;
     std::string lexeme;
     std::size_t position;
+    std::size_t argumentCount = 0;
 };

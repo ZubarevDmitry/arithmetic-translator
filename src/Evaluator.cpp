@@ -46,6 +46,63 @@ double Evaluator::evaluate(
             continue;
         }
 
+        if (token.type == TokenType::Function) {
+            std::size_t expectedCount = 1;
+
+            if (token.lexeme == "pow") {
+                expectedCount = 2;
+            }
+
+            if (token.argumentCount != expectedCount) {
+                throw std::runtime_error(
+                    "Evaluation error: wrong number of arguments"
+                );
+            }
+
+            if (values.size() < expectedCount) {
+                throw std::runtime_error(
+                    "Evaluation error: not enough arguments"
+                );
+            }
+
+            double result;
+
+            if (token.lexeme == "pow") {
+                double b = values.top();
+                values.pop();
+
+                double a = values.top();
+                values.pop();
+
+                result = std::pow(a, b);
+            }
+            else {
+                double a = values.top();
+                values.pop();
+
+                if (token.lexeme == "exp") {
+                    result = std::exp(a);
+                }
+                else if (token.lexeme == "log") {
+                    result = std::log(a);
+                }
+                else {
+                    throw std::runtime_error(
+                        "Evaluation error: unknown function"
+                    );
+                }
+            }
+
+            if (!std::isfinite(result)) {
+                throw std::runtime_error(
+                    "Evaluation error: non-finite result"
+                );
+            }
+
+            values.push(result);
+            continue;
+        }
+
         if (values.size() < 2) {
             throw std::runtime_error("Evaluation error: not enough operands");
         }
