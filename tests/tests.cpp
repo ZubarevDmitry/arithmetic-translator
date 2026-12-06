@@ -209,3 +209,72 @@ TEST(LexerTest, UnknownConstant) {
     EXPECT_THROW(lexer.tokenize("ABC"), std::runtime_error);
     EXPECT_THROW(lexer.tokenize("PI2"), std::runtime_error);
 }
+
+
+TEST(TranslatorTest, Power) {
+    Lexer lexer;
+    SyntaxAnalyzer syntaxAnalyzer;
+    PostfixConverter converter;
+    Evaluator evaluator;
+
+    struct Test {
+        std::string expression;
+        std::string postfix;
+        double result;
+    };
+
+    std::vector<Test> tests = {
+        {"2^3", "2 3 ^", 8},
+        {"2^3^2", "2 3 2 ^ ^", 512},
+        {"(2^3)^2", "2 3 ^ 2 ^", 64},
+        {"2*3^2", "2 3 2 ^ *", 18},
+        {"2+3^2", "2 3 2 ^ +", 11},
+        {"9^0.5", "9 0.5 ^", 3},
+        {"2^0", "2 0 ^", 1},
+        {"(0-2)^3", "0 2 - 3 ^", -8}
+    };
+
+    for (std::size_t i = 0; i < tests.size(); i++) {
+        SCOPED_TRACE(tests[i].expression);
+
+        std::vector<Token> tokens = lexer.tokenize(tests[i].expression);
+
+        syntaxAnalyzer.validate(tokens);
+
+        std::vector<Token> postfix = converter.convert(tokens);
+
+        std::string actualPostfix;
+
+        for (std::size_t j = 0; j < postfix.size(); j++) {
+            if (j != 0) {
+                actualPostfix += " ";
+            }
+            actualPostfix += postfix[j].lexeme;
+        }
+
+        EXPECT_EQ(actualPostfix, tests[i].postfix);
+
+        double result = evaluator.evaluate(postfix);
+
+        EXPECT_DOUBLE_EQ(result, tests[i].result);
+    }
+}
+
+
+TEST(EvaluatorTest, InvalidPower) {
+    Lexer lexer;
+    SyntaxAnalyzer syntaxAnalyzer;
+    PostfixConverter converter;
+    Evaluator evaluator;
+
+    std::vector<Token> tokens = lexer.tokenize("(0-2)^0.5");
+
+    syntaxAnalyzer.validate(tokens);
+
+    std::vector<Token> postfix = converter.convert(tokens);
+
+    EXPECT_THROW(
+        evaluator.evaluate(postfix),
+        std::runtime_error
+    );
+}

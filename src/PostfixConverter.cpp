@@ -11,6 +11,9 @@ int PostfixConverter::priority(TokenType type) const {
         case TokenType::Divide:
             return 2;
 
+        case TokenType::Power:
+            return 3;
+
         default:
             return 0;
     }
@@ -44,11 +47,21 @@ std::vector<Token> PostfixConverter::convert(const std::vector<Token>& tokens) c
             case TokenType::Minus:
             case TokenType::Multiply:
             case TokenType::Divide:
+            case TokenType::Power:
                 while (!operators.empty() and
-                       operators.top().type != TokenType::LeftParen and
-                       priority(operators.top().type) >= priority(token.type)) {
-                    postfix.push_back(operators.top());
-                    operators.pop();
+                       operators.top().type != TokenType::LeftParen) {
+                    int topPriority = priority(operators.top().type);
+                    int currentPriority = priority(token.type);
+
+                    if (topPriority > currentPriority or
+                        (topPriority == currentPriority and
+                         token.type != TokenType::Power)) {
+                        postfix.push_back(operators.top());
+                        operators.pop();
+                    }
+                    else {
+                        break;
+                    }
                 }
 
                 operators.push(token);

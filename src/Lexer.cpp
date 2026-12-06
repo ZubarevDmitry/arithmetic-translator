@@ -161,6 +161,10 @@ std::vector<Token> Lexer::tokenize(const std::string& str) const {
                 tokens.push_back({TokenType::Divide, 0.0, "/", position});
                 break;
 
+            case '^':
+                tokens.push_back({TokenType::Power, 0.0, "^", position});
+                break;
+
             case '(':
                 tokens.push_back({TokenType::LeftParen, 0.0, "(", position});
                 break;

@@ -16,7 +16,8 @@ void SyntaxAnalyzer::validate(const std::vector<Token>& tokens) const {
             type == TokenType::Plus or
             type == TokenType::Minus or
             type == TokenType::Multiply or
-            type == TokenType::Divide
+            type == TokenType::Divide or
+            type == TokenType::Power
         );
 
         switch (state) {

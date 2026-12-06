@@ -46,6 +46,10 @@ double Evaluator::evaluate(const std::vector<Token>& postfix) const {
                 result = a / b;
                 break;
 
+            case TokenType::Power:
+                result = std::pow(a, b);
+                break;
+
             default:
                 throw std::runtime_error("Evaluation error: unknown operator");
         }
