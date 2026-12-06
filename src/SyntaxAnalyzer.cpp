@@ -22,7 +22,8 @@ void SyntaxAnalyzer::validate(const std::vector<Token>& tokens) const {
 
         switch (state) {
             case State::ExpectOperand:
-                if (type == TokenType::Number) {
+                if (type == TokenType::Number or
+                    type == TokenType::Variable) {
                     state = State::ExpectOperator;
                 }
                 else if (type == TokenType::LeftParen) {

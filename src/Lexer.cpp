@@ -128,18 +128,22 @@ std::vector<Token> Lexer::tokenize(const std::string& str) const {
                 position++;
             }
 
-            if (constants.count(name) == 0) {
-                throw std::runtime_error(
-                    "Lexical error: unknown name " + name
-                );
+            if (constants.count(name) != 0) {
+                tokens.push_back({
+                    TokenType::Number,
+                    constants.at(name),
+                    name,
+                    startPosition
+                });
             }
-
-            tokens.push_back({
-                TokenType::Number,
-                constants.at(name),
-                name,
-                startPosition
-            });
+            else {
+                tokens.push_back({
+                    TokenType::Variable,
+                    0.0,
+                    name,
+                    startPosition
+                });
+            }
 
             continue;
         }
@@ -147,6 +151,7 @@ std::vector<Token> Lexer::tokenize(const std::string& str) const {
         bool isUnary = (
             tokens.empty() or
             (tokens.back().type != TokenType::Number and
+             tokens.back().type != TokenType::Variable and
              tokens.back().type != TokenType::RightParen)
         );
 

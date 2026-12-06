@@ -3,6 +3,11 @@
 #include <vector>
 #include <exception>
 #include <iomanip>
+#include <map>
+#include <sstream>
+#include <locale>
+#include <cmath>
+#include <stdexcept>
 
 #include "Lexer.h"
 #include "SyntaxAnalyzer.h"
@@ -45,7 +50,41 @@ int main() {
             std::cout << "Postfix: ";
             printTokens(postfix);
 
-            double result = evaluator.evaluate(postfix);
+            std::map<std::string, double> variables;
+
+            for (std::size_t i = 0; i < tokens.size(); i++) {
+                const Token& token = tokens[i];
+
+                if (token.type == TokenType::Variable and
+                    variables.count(token.lexeme) == 0) {
+
+                    std::string input;
+                    double value;
+
+                    std::cout << token.lexeme << " = ";
+
+                    if (!std::getline(std::cin, input)) {
+                        return 0;
+                    }
+
+                    std::istringstream stream(input);
+                    stream.imbue(std::locale::classic());
+
+                    if (!(stream >> value) or !std::isfinite(value)) {
+                        throw std::runtime_error("Invalid variable value");
+                    }
+
+                    stream >> std::ws;
+
+                    if (!stream.eof()) {
+                        throw std::runtime_error("Invalid variable value");
+                    }
+
+                    variables[token.lexeme] = value;
+                }
+            }
+
+            double result = evaluator.evaluate(postfix, variables);
 
             std::cout << "Result: " << std::setprecision(15) << result << std::endl;
         }

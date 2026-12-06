@@ -5,6 +5,7 @@
 
 enum class TokenType {
     Number,
+    Variable,
     Plus,
     Minus,
     Multiply,

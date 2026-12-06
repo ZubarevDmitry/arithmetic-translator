@@ -32,6 +32,7 @@ std::vector<Token> PostfixConverter::convert(const std::vector<Token>& tokens) c
 
         switch (token.type) {
             case TokenType::Number:
+            case TokenType::Variable:
                 postfix.push_back(token);
                 break;
 

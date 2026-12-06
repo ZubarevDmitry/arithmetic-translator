@@ -2,6 +2,7 @@
 #include <stdexcept>
 #include <string>
 #include <vector>
+#include <map>
 
 #include "Lexer.h"
 #include "SyntaxAnalyzer.h"
@@ -203,11 +204,18 @@ TEST(LexerTest, Constants) {
 }
 
 
-TEST(LexerTest, UnknownConstant) {
+TEST(LexerTest, Variables) {
     Lexer lexer;
 
-    EXPECT_THROW(lexer.tokenize("ABC"), std::runtime_error);
-    EXPECT_THROW(lexer.tokenize("PI2"), std::runtime_error);
+    std::vector<Token> tokens = lexer.tokenize("abc+PI2");
+
+    ASSERT_EQ(tokens.size(), 3);
+
+    EXPECT_EQ(tokens[0].type, TokenType::Variable);
+    EXPECT_EQ(tokens[0].lexeme, "abc");
+
+    EXPECT_EQ(tokens[2].type, TokenType::Variable);
+    EXPECT_EQ(tokens[2].lexeme, "PI2");
 }
 
 
@@ -351,4 +359,60 @@ TEST(SyntaxTest, InvalidUnaryOperators) {
             std::runtime_error
         );
     }
+}
+
+
+TEST(TranslatorTest, Variables) {
+    Lexer lexer;
+    SyntaxAnalyzer syntaxAnalyzer;
+    PostfixConverter converter;
+    Evaluator evaluator;
+
+    std::map<std::string, double> variables = {
+        {"a", 5},
+        {"b", 2}
+    };
+
+    struct Test {
+        std::string expression;
+        double result;
+    };
+
+    std::vector<Test> tests = {
+        {"2*a+3", 13},
+        {"a+a", 10},
+        {"a-b", 3},
+        {"a*b", 10},
+        {"a^b", 25},
+        {"-a", -5},
+        {"-(a+b)", -7},
+        {"a/b", 2.5},
+        {"PI*a", 15.707963267948965}
+    };
+
+    for (std::size_t i = 0; i < tests.size(); i++) {
+        SCOPED_TRACE(tests[i].expression);
+
+        std::vector<Token> tokens = lexer.tokenize(tests[i].expression);
+
+        syntaxAnalyzer.validate(tokens);
+
+        std::vector<Token> postfix = converter.convert(tokens);
+
+        EXPECT_DOUBLE_EQ(
+            evaluator.evaluate(postfix, variables),
+            tests[i].result
+        );
+    }
+}
+
+
+TEST(EvaluatorTest, UndefinedVariable) {
+    Lexer lexer;
+    Evaluator evaluator;
+
+    EXPECT_THROW(
+        evaluator.evaluate(lexer.tokenize("a")),
+        std::runtime_error
+    );
 }

@@ -3,7 +3,10 @@
 #include <stdexcept>
 #include <cmath>
 
-double Evaluator::evaluate(const std::vector<Token>& postfix) const {
+double Evaluator::evaluate(
+    const std::vector<Token>& postfix,
+    const std::map<std::string, double>& variables
+) const {
     std::stack<double> values;
 
     for (std::size_t i = 0; i < postfix.size(); i++) {
@@ -11,6 +14,17 @@ double Evaluator::evaluate(const std::vector<Token>& postfix) const {
 
         if (token.type == TokenType::Number) {
             values.push(token.value);
+            continue;
+        }
+
+        if (token.type == TokenType::Variable) {
+            if (variables.count(token.lexeme) == 0) {
+                throw std::runtime_error(
+                    "Evaluation error: undefined variable " + token.lexeme
+                );
+            }
+
+            values.push(variables.at(token.lexeme));
             continue;
         }
 
