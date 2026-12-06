@@ -136,7 +136,13 @@ std::vector<Token> Lexer::tokenize(const std::string& str) const {
                     startPosition
                 });
             }
-            else if (name == "exp" or name == "log" or name == "pow") {
+            else if (name == "exp" or
+                     name == "log" or
+                     name == "pow" or
+                     name == "min" or
+                     name == "max" or
+                     name == "sum") {
+
                 tokens.push_back({
                     TokenType::Function, 0.0, name, startPosition
                 });

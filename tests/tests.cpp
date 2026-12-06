@@ -611,3 +611,74 @@ TEST(EvaluatorTest, InvalidFunctionArguments) {
         );
     }
 }
+
+
+TEST(TranslatorTest, VariableArityFunctions) {
+    Lexer lexer;
+    SyntaxAnalyzer syntaxAnalyzer;
+    PostfixConverter converter;
+    Evaluator evaluator;
+
+    struct Test {
+        std::string expression;
+        double result;
+    };
+
+    std::vector<Test> tests = {
+        {"min(3,5,1)", 1},
+        {"max(3,5,1)", 5},
+        {"sum(3,5,1)", 9},
+        {"min(5)", 5},
+        {"max(5)", 5},
+        {"sum(5)", 5},
+        {"max(-3,-5,-1)", -1},
+        {"min(-3,-5,-1)", -5},
+        {"sum(1,2,3,4,5)", 15},
+        {"sum(2+3,4*2,1)", 14},
+        {"max(min(2,3),sum(1,2,3))", 6},
+        {"sum(pow(2,3),exp(0),log(E))", 10},
+        {"2*sum(1,2,3)", 12},
+        {"-max(1,2,3)", -3}
+    };
+
+    for (std::size_t i = 0; i < tests.size(); i++) {
+        SCOPED_TRACE(tests[i].expression);
+
+        std::vector<Token> tokens = lexer.tokenize(tests[i].expression);
+
+        syntaxAnalyzer.validate(tokens);
+
+        std::vector<Token> postfix = converter.convert(tokens);
+
+        EXPECT_DOUBLE_EQ(
+            evaluator.evaluate(postfix),
+            tests[i].result
+        );
+    }
+}
+
+
+TEST(SyntaxTest, InvalidVariableArityFunctions) {
+    Lexer lexer;
+    SyntaxAnalyzer syntaxAnalyzer;
+
+    std::vector<std::string> expressions = {
+        "min()",
+        "max()",
+        "sum()",
+        "sum(1,,2)",
+        "min(,2)",
+        "max(2,)"
+    };
+
+    for (std::size_t i = 0; i < expressions.size(); i++) {
+        SCOPED_TRACE(expressions[i]);
+
+        std::vector<Token> tokens = lexer.tokenize(expressions[i]);
+
+        EXPECT_THROW(
+            syntaxAnalyzer.validate(tokens),
+            std::runtime_error
+        );
+    }
+}

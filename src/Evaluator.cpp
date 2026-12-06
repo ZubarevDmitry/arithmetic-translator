@@ -47,6 +47,48 @@ double Evaluator::evaluate(
         }
 
         if (token.type == TokenType::Function) {
+            if (token.lexeme == "min" or
+                token.lexeme == "max" or
+                token.lexeme == "sum") {
+
+                if (token.argumentCount == 0 or
+                    values.size() < token.argumentCount) {
+                    throw std::runtime_error(
+                        "Evaluation error: invalid number of arguments"
+                    );
+                }
+
+                std::vector<double> arguments(token.argumentCount);
+
+                for (std::size_t j = token.argumentCount; j > 0; j--) {
+                    arguments[j - 1] = values.top();
+                    values.pop();
+                }
+
+                double result = arguments[0];
+
+                for (std::size_t j = 1; j < arguments.size(); j++) {
+                    if (token.lexeme == "sum") {
+                        result += arguments[j];
+                    }
+                    else if (token.lexeme == "min" and arguments[j] < result) {
+                        result = arguments[j];
+                    }
+                    else if (token.lexeme == "max" and arguments[j] > result) {
+                        result = arguments[j];
+                    }
+                }
+
+                if (!std::isfinite(result)) {
+                    throw std::runtime_error(
+                        "Evaluation error: non-finite result"
+                    );
+                }
+
+                values.push(result);
+                continue;
+            }
+
             std::size_t expectedCount = 1;
 
             if (token.lexeme == "pow") {
