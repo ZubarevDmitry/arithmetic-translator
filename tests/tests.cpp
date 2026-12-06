@@ -1,0 +1,184 @@
+#include <gtest/gtest.h>
+#include <stdexcept>
+#include <string>
+#include <vector>
+
+#include "Lexer.h"
+#include "SyntaxAnalyzer.h"
+#include "PostfixConverter.h"
+#include "Evaluator.h"
+
+
+TEST(LexerTest, TokenFields) {
+    Lexer lexer;
+
+    std::vector<Token> tokens = lexer.tokenize("12.5 + 7");
+
+    ASSERT_EQ(tokens.size(), 3);
+
+    EXPECT_EQ(tokens[0].type, TokenType::Number);
+    EXPECT_EQ(tokens[0].lexeme, "12.5");
+    EXPECT_DOUBLE_EQ(tokens[0].value, 12.5);
+    EXPECT_EQ(tokens[0].position, 0);
+
+    EXPECT_EQ(tokens[1].type, TokenType::Plus);
+    EXPECT_EQ(tokens[1].position, 5);
+
+    EXPECT_EQ(tokens[2].type, TokenType::Number);
+    EXPECT_DOUBLE_EQ(tokens[2].value, 7);
+    EXPECT_EQ(tokens[2].position, 7);
+}
+
+
+TEST(LexerTest, InvalidNumbers) {
+    Lexer lexer;
+
+    std::vector<std::string> expressions = {
+        "1.", ".0", "1.0.0"
+    };
+
+    for (std::size_t i = 0; i < expressions.size(); i++) {
+        SCOPED_TRACE(expressions[i]);
+
+        EXPECT_THROW(
+            lexer.tokenize(expressions[i]),
+            std::runtime_error
+        );
+    }
+}
+
+
+TEST(LexerTest, UnknownSymbol) {
+    Lexer lexer;
+
+    EXPECT_THROW(
+        lexer.tokenize("2@3"),
+        std::runtime_error
+    );
+}
+
+
+TEST(SyntaxTest, CorrectExpressions) {
+    Lexer lexer;
+    SyntaxAnalyzer syntaxAnalyzer;
+
+    std::vector<std::string> expressions = {
+        "2+3", "((2+3)*4)", "123.45", "0"
+    };
+
+    for (std::size_t i = 0; i < expressions.size(); i++) {
+        SCOPED_TRACE(expressions[i]);
+
+        std::vector<Token> tokens = lexer.tokenize(expressions[i]);
+
+        EXPECT_NO_THROW(syntaxAnalyzer.validate(tokens));
+    }
+}
+
+
+TEST(SyntaxTest, IncorrectExpressions) {
+    Lexer lexer;
+    SyntaxAnalyzer syntaxAnalyzer;
+
+    std::vector<std::string> expressions = {
+        "2+*3", "2+", "-2", "1 2",
+        "2(3)", "()", "(2+3", "2+3)", ""
+    };
+
+    for (std::size_t i = 0; i < expressions.size(); i++) {
+        SCOPED_TRACE(expressions[i]);
+
+        std::vector<Token> tokens = lexer.tokenize(expressions[i]);
+
+        EXPECT_THROW(
+            syntaxAnalyzer.validate(tokens),
+            std::runtime_error
+        );
+    }
+}
+
+
+TEST(TranslatorTest, CorrectExpressions) {
+    Lexer lexer;
+    SyntaxAnalyzer syntaxAnalyzer;
+    PostfixConverter converter;
+    Evaluator evaluator;
+
+    struct Test {
+        std::string expression;
+        std::string postfix;
+        double result;
+    };
+
+    std::vector<Test> tests = {
+        {"0", "0", 0},
+        {"23.5+2*(8+1)", "23.5 2 8 1 + * +", 41.5},
+        {"2+3*(4-1)", "2 3 4 1 - * +", 11},
+        {"((2+3)+4)/3", "2 3 + 4 + 3 /", 3},
+        {"12-3-2", "12 3 - 2 -", 7},
+        {"24/6/2", "24 6 / 2 /", 2},
+        {"3/2", "3 2 /", 1.5},
+        {"0123.0", "0123.0", 123},
+        {"00", "00", 0}
+    };
+
+    for (std::size_t i = 0; i < tests.size(); i++) {
+        SCOPED_TRACE(tests[i].expression);
+
+        std::vector<Token> tokens = lexer.tokenize(tests[i].expression);
+
+        syntaxAnalyzer.validate(tokens);
+
+        std::vector<Token> postfix = converter.convert(tokens);
+
+        std::string actualPostfix;
+
+        for (std::size_t j = 0; j < postfix.size(); j++) {
+            if (j != 0) {
+                actualPostfix += " ";
+            }
+            actualPostfix += postfix[j].lexeme;
+        }
+
+        EXPECT_EQ(actualPostfix, tests[i].postfix);
+
+        double result = evaluator.evaluate(postfix);
+
+        EXPECT_DOUBLE_EQ(result, tests[i].result);
+    }
+}
+
+
+TEST(EvaluatorTest, DivisionByZero) {
+    Lexer lexer;
+    SyntaxAnalyzer syntaxAnalyzer;
+    PostfixConverter converter;
+    Evaluator evaluator;
+
+    std::vector<Token> tokens = lexer.tokenize("1/(2-2)");
+
+    syntaxAnalyzer.validate(tokens);
+
+    std::vector<Token> postfix = converter.convert(tokens);
+
+    EXPECT_THROW(
+        evaluator.evaluate(postfix),
+        std::runtime_error
+    );
+}
+
+
+TEST(EvaluatorTest, InvalidPostfix) {
+    Lexer lexer;
+    Evaluator evaluator;
+
+    EXPECT_THROW(
+        evaluator.evaluate(lexer.tokenize("2 +")),
+        std::runtime_error
+    );
+
+    EXPECT_THROW(
+        evaluator.evaluate(lexer.tokenize("2 3")),
+        std::runtime_error
+    );
+}

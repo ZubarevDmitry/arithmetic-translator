@@ -2,6 +2,7 @@
 #include <string>
 #include <vector>
 #include <exception>
+#include <iomanip>
 
 #include "Lexer.h"
 #include "SyntaxAnalyzer.h"
@@ -46,7 +47,7 @@ int main() {
 
             double result = evaluator.evaluate(postfix);
 
-            std::cout << "Result: " << result << std::endl;
+            std::cout << "Result: " << std::setprecision(15) << result << std::endl;
         }
         catch (const std::exception& e) {
             std::cout << e.what() << std::endl;
