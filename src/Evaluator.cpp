@@ -1,0 +1,65 @@
+#include "Evaluator.h"
+#include <stack>
+#include <stdexcept>
+#include <cmath>
+
+double Evaluator::evaluate(const std::vector<Token>& postfix) const {
+    std::stack<double> values;
+
+    for (std::size_t i = 0; i < postfix.size(); i++) {
+        const Token& token = postfix[i];
+
+        if (token.type == TokenType::Number) {
+            values.push(token.value);
+            continue;
+        }
+
+        if (values.size() < 2) {
+            throw std::runtime_error("Evaluation error: not enough operands");
+        }
+
+        double b = values.top();
+        values.pop();
+
+        double a = values.top();
+        values.pop();
+
+        double result;
+
+        switch (token.type) {
+            case TokenType::Plus:
+                result = a + b;
+                break;
+
+            case TokenType::Minus:
+                result = a - b;
+                break;
+
+            case TokenType::Multiply:
+                result = a * b;
+                break;
+
+            case TokenType::Divide:
+                if (b == 0) {
+                    throw std::runtime_error("Evaluation error: division by zero");
+                }
+                result = a / b;
+                break;
+
+            default:
+                throw std::runtime_error("Evaluation error: unknown operator");
+        }
+
+        if (!std::isfinite(result)) {
+            throw std::runtime_error("Evaluation error: non-finite result");
+        }
+
+        values.push(result);
+    }
+
+    if (values.size() != 1) {
+        throw std::runtime_error("Evaluation error: invalid postfix expression");
+    }
+
+    return values.top();
+}
