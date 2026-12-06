@@ -81,7 +81,7 @@ TEST(SyntaxTest, IncorrectExpressions) {
     SyntaxAnalyzer syntaxAnalyzer;
 
     std::vector<std::string> expressions = {
-        "2+*3", "2+", "-2", "1 2",
+        "2+*3", "2+", "1 2",
         "2(3)", "()", "(2+3", "2+3)", ""
     };
 
@@ -277,4 +277,78 @@ TEST(EvaluatorTest, InvalidPower) {
         evaluator.evaluate(postfix),
         std::runtime_error
     );
+}
+
+
+TEST(TranslatorTest, UnaryOperators) {
+    Lexer lexer;
+    SyntaxAnalyzer syntaxAnalyzer;
+    PostfixConverter converter;
+    Evaluator evaluator;
+
+    struct Test {
+        std::string expression;
+        std::string postfix;
+        double result;
+    };
+
+    std::vector<Test> tests = {
+        {"-2", "2 u-", -2},
+        {"+2", "2 u+", 2},
+        {"--2", "2 u- u-", 2},
+        {"2+-3", "2 3 u- +", -1},
+        {"2--3", "2 3 u- -", 5},
+        {"2*-3", "2 3 u- *", -6},
+        {"-(2+3)", "2 3 + u-", -5},
+        {"-2^2", "2 2 ^ u-", -4},
+        {"(-2)^2", "2 u- 2 ^", 4},
+        {"2^-2", "2 2 u- ^", 0.25},
+        {"2^-3^2", "2 3 2 ^ u- ^", 0.001953125}
+    };
+
+    for (std::size_t i = 0; i < tests.size(); i++) {
+        SCOPED_TRACE(tests[i].expression);
+
+        std::vector<Token> tokens = lexer.tokenize(tests[i].expression);
+
+        syntaxAnalyzer.validate(tokens);
+
+        std::vector<Token> postfix = converter.convert(tokens);
+
+        std::string actualPostfix;
+
+        for (std::size_t j = 0; j < postfix.size(); j++) {
+            if (j != 0) {
+                actualPostfix += " ";
+            }
+            actualPostfix += postfix[j].lexeme;
+        }
+
+        EXPECT_EQ(actualPostfix, tests[i].postfix);
+
+        double result = evaluator.evaluate(postfix);
+
+        EXPECT_DOUBLE_EQ(result, tests[i].result);
+    }
+}
+
+
+TEST(SyntaxTest, InvalidUnaryOperators) {
+    Lexer lexer;
+    SyntaxAnalyzer syntaxAnalyzer;
+
+    std::vector<std::string> expressions = {
+        "-", "+", "2+-", "(-)", "2*-", "-*2"
+    };
+
+    for (std::size_t i = 0; i < expressions.size(); i++) {
+        SCOPED_TRACE(expressions[i]);
+
+        std::vector<Token> tokens = lexer.tokenize(expressions[i]);
+
+        EXPECT_THROW(
+            syntaxAnalyzer.validate(tokens),
+            std::runtime_error
+        );
+    }
 }

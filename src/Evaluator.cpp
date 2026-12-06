@@ -14,6 +14,24 @@ double Evaluator::evaluate(const std::vector<Token>& postfix) const {
             continue;
         }
 
+        if (token.type == TokenType::UnaryPlus or
+            token.type == TokenType::UnaryMinus) {
+
+            if (values.empty()) {
+                throw std::runtime_error("Evaluation error: missing operand");
+            }
+
+            double value = values.top();
+            values.pop();
+
+            if (token.type == TokenType::UnaryMinus) {
+                value = -value;
+            }
+
+            values.push(value);
+            continue;
+        }
+
         if (values.size() < 2) {
             throw std::runtime_error("Evaluation error: not enough operands");
         }

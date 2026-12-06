@@ -28,6 +28,10 @@ void SyntaxAnalyzer::validate(const std::vector<Token>& tokens) const {
                 else if (type == TokenType::LeftParen) {
                     depth++;
                 }
+                else if (type == TokenType::UnaryPlus or
+                         type == TokenType::UnaryMinus) {
+                    state = State::ExpectOperand;
+                }
                 else {
                     throw std::runtime_error(
                         "Syntax error: expected operand at position " +

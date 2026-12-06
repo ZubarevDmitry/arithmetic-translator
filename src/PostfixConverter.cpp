@@ -11,8 +11,12 @@ int PostfixConverter::priority(TokenType type) const {
         case TokenType::Divide:
             return 2;
 
-        case TokenType::Power:
+        case TokenType::UnaryPlus:
+        case TokenType::UnaryMinus:
             return 3;
+
+        case TokenType::Power:
+            return 4;
 
         default:
             return 0;
@@ -42,6 +46,14 @@ std::vector<Token> PostfixConverter::convert(const std::vector<Token>& tokens) c
                 }
                 operators.pop();
                 break;
+
+            case TokenType::UnaryPlus:
+            case TokenType::UnaryMinus: {
+                Token unaryToken = token;
+                unaryToken.lexeme = "u" + token.lexeme;
+                operators.push(unaryToken);
+                break;
+            }
 
             case TokenType::Plus:
             case TokenType::Minus:

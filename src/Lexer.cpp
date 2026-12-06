@@ -144,13 +144,29 @@ std::vector<Token> Lexer::tokenize(const std::string& str) const {
             continue;
         }
 
+        bool isUnary = (
+            tokens.empty() or
+            (tokens.back().type != TokenType::Number and
+             tokens.back().type != TokenType::RightParen)
+        );
+
         switch (ch) {
             case '+':
-                tokens.push_back({TokenType::Plus, 0.0, "+", position});
+                if (isUnary) {
+                    tokens.push_back({TokenType::UnaryPlus, 0.0, "+", position});
+                }
+                else {
+                    tokens.push_back({TokenType::Plus, 0.0, "+", position});
+                }
                 break;
 
             case '-':
-                tokens.push_back({TokenType::Minus, 0.0, "-", position});
+                if (isUnary) {
+                    tokens.push_back({TokenType::UnaryMinus, 0.0, "-", position});
+                }
+                else {
+                    tokens.push_back({TokenType::Minus, 0.0, "-", position});
+                }
                 break;
 
             case '*':

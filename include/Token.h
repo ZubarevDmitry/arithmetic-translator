@@ -10,6 +10,8 @@ enum class TokenType {
     Multiply,
     Divide,
     Power,
+    UnaryPlus,
+    UnaryMinus,
     LeftParen,
     RightParen
 };
