@@ -16,7 +16,10 @@
 
 void printTokens(const std::vector<Token>& tokens) {
     for (std::size_t i = 0; i < tokens.size(); i++) {
-        std::cout << tokens[i].lexeme << " ";
+        if (i != 0) {
+            std::cout << " ";
+        }
+        std::cout << tokens[i].lexeme;
     }
     std::cout << std::endl;
 }
@@ -30,8 +33,7 @@ int main() {
     std::map<std::string, double> savedVariables;
     std::string expression;
 
-    std::cout << "Arithmetic expression translator" << std::endl;
-    std::cout << "Enter 'exit' to quit." << std::endl;
+    std::cout << "Arithmetic Translator (exit to quit)" << std::endl;
 
     while (std::cout << ">>> " and
            std::getline(std::cin, expression)) {
