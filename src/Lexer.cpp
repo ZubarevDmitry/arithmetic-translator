@@ -3,6 +3,7 @@
 #include <sstream>
 #include <locale>
 #include <cmath>
+#include <map>
 
 Lexer::NumberState Lexer::transition(NumberState state, char ch) {
     bool isDigit = (ch >= '0') and (ch <= '9');
@@ -31,6 +32,12 @@ Lexer::NumberState Lexer::transition(NumberState state, char ch) {
 
     return NumberState::Error;
 }
+
+static const std::map<std::string, double> constants = {
+    {"PI", 3.141592653589793},
+    {"E", 2.718281828459045},
+    {"F", 1.618033988749895}
+};
 
 std::vector<Token> Lexer::tokenize(const std::string& str) const {
     std::vector<Token> tokens;
@@ -89,6 +96,49 @@ std::vector<Token> Lexer::tokenize(const std::string& str) const {
 
             tokens.push_back({
                 TokenType::Number, value, buffer, startPosition
+            });
+
+            continue;
+        }
+
+        bool isLetter = (
+            (ch >= 'A' and ch <= 'Z') or
+            (ch >= 'a' and ch <= 'z')
+        );
+
+        if (isLetter) {
+            std::size_t startPosition = position;
+            std::string name;
+
+            while (position < str.size()) {
+                char current = str[position];
+
+                bool isNameSymbol = (
+                    (current >= 'A' and current <= 'Z') or
+                    (current >= 'a' and current <= 'z') or
+                    (current >= '0' and current <= '9') or
+                    current == '_'
+                );
+
+                if (!isNameSymbol) {
+                    break;
+                }
+
+                name += current;
+                position++;
+            }
+
+            if (constants.count(name) == 0) {
+                throw std::runtime_error(
+                    "Lexical error: unknown name " + name
+                );
+            }
+
+            tokens.push_back({
+                TokenType::Number,
+                constants.at(name),
+                name,
+                startPosition
             });
 
             continue;

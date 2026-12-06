@@ -119,7 +119,10 @@ TEST(TranslatorTest, CorrectExpressions) {
         {"24/6/2", "24 6 / 2 /", 2},
         {"3/2", "3 2 /", 1.5},
         {"0123.0", "0123.0", 123},
-        {"00", "00", 0}
+        {"00", "00", 0},
+        {"2*PI", "2 PI *", 6.283185307179586},
+        {"E/E", "E E /", 1},
+        {"F+1", "F 1 +", 2.618033988749895}
     };
 
     for (std::size_t i = 0; i < tests.size(); i++) {
@@ -181,4 +184,28 @@ TEST(EvaluatorTest, InvalidPostfix) {
         evaluator.evaluate(lexer.tokenize("2 3")),
         std::runtime_error
     );
+}
+
+
+TEST(LexerTest, Constants) {
+    Lexer lexer;
+
+    std::vector<Token> tokens = lexer.tokenize("PI+E+F");
+
+    ASSERT_EQ(tokens.size(), 5);
+
+    EXPECT_EQ(tokens[0].type, TokenType::Number);
+    EXPECT_EQ(tokens[0].lexeme, "PI");
+
+    EXPECT_DOUBLE_EQ(tokens[0].value, 3.141592653589793);
+    EXPECT_DOUBLE_EQ(tokens[2].value, 2.718281828459045);
+    EXPECT_DOUBLE_EQ(tokens[4].value, 1.618033988749895);
+}
+
+
+TEST(LexerTest, UnknownConstant) {
+    Lexer lexer;
+
+    EXPECT_THROW(lexer.tokenize("ABC"), std::runtime_error);
+    EXPECT_THROW(lexer.tokenize("PI2"), std::runtime_error);
 }
