@@ -71,3 +71,19 @@ void SyntaxAnalyzer::validate(const std::vector<Token>& tokens) const {
         throw std::runtime_error("Syntax error: missing operand");
     }
 }
+
+std::string SyntaxAnalyzer::prepare(std::vector<Token>& tokens) const {
+    std::string variableName;
+
+    if (tokens.size() >= 2 and
+        tokens[0].type == TokenType::Variable and
+        tokens[1].type == TokenType::Assign) {
+
+        variableName = tokens[0].lexeme;
+        tokens.erase(tokens.begin(), tokens.begin() + 2);
+    }
+
+    validate(tokens);
+
+    return variableName;
+}

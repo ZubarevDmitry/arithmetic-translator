@@ -13,6 +13,7 @@ enum class TokenType {
     Power,
     UnaryPlus,
     UnaryMinus,
+    Assign,
     LeftParen,
     RightParen
 };

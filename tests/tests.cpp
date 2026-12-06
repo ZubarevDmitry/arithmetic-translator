@@ -416,3 +416,81 @@ TEST(EvaluatorTest, UndefinedVariable) {
         std::runtime_error
     );
 }
+
+
+TEST(TranslatorTest, Assignment) {
+    Lexer lexer;
+    SyntaxAnalyzer syntaxAnalyzer;
+    PostfixConverter converter;
+    Evaluator evaluator;
+
+    std::map<std::string, double> variables;
+
+    struct Test {
+        std::string expression;
+        std::string variableName;
+        double result;
+    };
+
+    std::vector<Test> tests = {
+        {"a=2+3", "a", 5},
+        {"b=a*2", "b", 10},
+        {"a+b", "", 15},
+        {"a=a+1", "a", 6},
+        {"a", "", 6},
+        {"b", "", 10},
+        {"c=-2^2", "c", -4},
+        {"c+a", "", 2}
+    };
+
+    for (std::size_t i = 0; i < tests.size(); i++) {
+        SCOPED_TRACE(tests[i].expression);
+
+        std::vector<Token> tokens = lexer.tokenize(tests[i].expression);
+
+        std::string variableName = syntaxAnalyzer.prepare(tokens);
+
+        EXPECT_EQ(variableName, tests[i].variableName);
+
+        std::vector<Token> postfix = converter.convert(tokens);
+
+        double result = evaluator.evaluate(postfix, variables);
+
+        EXPECT_DOUBLE_EQ(result, tests[i].result);
+
+        if (!variableName.empty()) {
+            variables[variableName] = result;
+        }
+    }
+}
+
+
+TEST(SyntaxTest, InvalidAssignment) {
+    Lexer lexer;
+    SyntaxAnalyzer syntaxAnalyzer;
+
+    std::vector<std::string> expressions = {
+        "5=3",
+        "PI=3",
+        "E=2",
+        "F=1",
+        "a=",
+        "=3",
+        "a=b=3",
+        "a+b=3",
+        "(a)=3",
+        "a=(b=3)",
+        "a==3"
+    };
+
+    for (std::size_t i = 0; i < expressions.size(); i++) {
+        SCOPED_TRACE(expressions[i]);
+
+        std::vector<Token> tokens = lexer.tokenize(expressions[i]);
+
+        EXPECT_THROW(
+            syntaxAnalyzer.prepare(tokens),
+            std::runtime_error
+        );
+    }
+}

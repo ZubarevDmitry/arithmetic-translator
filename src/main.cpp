@@ -27,6 +27,7 @@ int main() {
     PostfixConverter converter;
     Evaluator evaluator;
 
+    std::map<std::string, double> savedVariables;
     std::string expression;
 
     std::cout << "Arithmetic expression translator" << std::endl;
@@ -43,14 +44,14 @@ int main() {
             std::cout << "Tokens: ";
             printTokens(tokens);
 
-            syntaxAnalyzer.validate(tokens);
+            std::string variableName = syntaxAnalyzer.prepare(tokens);
 
             std::vector<Token> postfix = converter.convert(tokens);
 
             std::cout << "Postfix: ";
             printTokens(postfix);
 
-            std::map<std::string, double> variables;
+            std::map<std::string, double> variables = savedVariables;
 
             for (std::size_t i = 0; i < tokens.size(); i++) {
                 const Token& token = tokens[i];
@@ -85,6 +86,10 @@ int main() {
             }
 
             double result = evaluator.evaluate(postfix, variables);
+
+            if (!variableName.empty()) {
+                savedVariables[variableName] = result;
+            }
 
             std::cout << "Result: " << std::setprecision(15) << result << std::endl;
         }
