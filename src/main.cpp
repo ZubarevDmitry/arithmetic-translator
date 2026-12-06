@@ -2,8 +2,10 @@
 #include <string>
 #include <vector>
 #include <exception>
+
 #include "Lexer.h"
 #include "SyntaxAnalyzer.h"
+#include "PostfixConverter.h"
 
 void printTokens(const std::vector<Token>& tokens) {
     for (const Token& token : tokens) {
@@ -15,6 +17,8 @@ void printTokens(const std::vector<Token>& tokens) {
 int main() {
     Lexer lexer;
     SyntaxAnalyzer syntaxAnalyzer;
+    PostfixConverter converter;
+
     std::string expression;
 
     while (std::cout << ">>> " and
@@ -30,7 +34,10 @@ int main() {
 
             syntaxAnalyzer.validate(tokens);
 
-            std::cout << "Syntax: OK" << std::endl;
+            std::vector<Token> postfix = converter.convert(tokens);
+
+            std::cout << "Postfix: ";
+            printTokens(postfix);
         }
         catch (const std::exception& e) {
             std::cout << e.what() << std::endl;

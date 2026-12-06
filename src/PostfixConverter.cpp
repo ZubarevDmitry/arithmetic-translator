@@ -1,0 +1,65 @@
+#include "PostfixConverter.h"
+#include <stack>
+
+int PostfixConverter::priority(TokenType type) const {
+    switch (type) {
+        case TokenType::Plus:
+        case TokenType::Minus:
+            return 1;
+
+        case TokenType::Multiply:
+        case TokenType::Divide:
+            return 2;
+
+        default:
+            return 0;
+    }
+}
+
+std::vector<Token> PostfixConverter::convert(const std::vector<Token>& tokens) const {
+    std::vector<Token> postfix;
+    std::stack<Token> operators;
+
+    for (std::size_t i = 0; i < tokens.size(); i++) {
+        const Token& token = tokens[i];
+
+        switch (token.type) {
+            case TokenType::Number:
+                postfix.push_back(token);
+                break;
+
+            case TokenType::LeftParen:
+                operators.push(token);
+                break;
+
+            case TokenType::RightParen:
+                while (operators.top().type != TokenType::LeftParen) {
+                    postfix.push_back(operators.top());
+                    operators.pop();
+                }
+                operators.pop();
+                break;
+
+            case TokenType::Plus:
+            case TokenType::Minus:
+            case TokenType::Multiply:
+            case TokenType::Divide:
+                while (!operators.empty() and
+                       operators.top().type != TokenType::LeftParen and
+                       priority(operators.top().type) >= priority(token.type)) {
+                    postfix.push_back(operators.top());
+                    operators.pop();
+                }
+
+                operators.push(token);
+                break;
+        }
+    }
+
+    while (!operators.empty()) {
+        postfix.push_back(operators.top());
+        operators.pop();
+    }
+
+    return postfix;
+}
