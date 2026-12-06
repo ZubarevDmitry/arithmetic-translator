@@ -1,20 +1,20 @@
 #pragma once
 
-#include <iostream>
+#include <string>
 #include <vector>
 #include "Token.h"
 
 
-enum class NumberState {
-    Start,
-    Integer,
-    Dot,
-    Fraction,
-    Error
+class Lexer {
+public:
+    std::vector<Token> tokenize(const std::string& str) const;
+private:
+    enum class NumberState {
+        Start,
+        Integer,
+        Dot,
+        Fraction,
+        Error
+    };
+    static NumberState transition(NumberState state, char ch);
 };
-
-NumberState transition(NumberState state, char ch);
-
-bool isValidNumber(const std::string& str);
-
-std::vector<Token> tokenize(const std::string& str);

@@ -1,23 +1,35 @@
 #include <iostream>
+#include <string>
 #include <vector>
-#include "Token.h"
+#include <exception>
 #include "Lexer.h"
 
-int main() {
-    std::vector<std::string> numbers = {
-        "123",
-        "123.45",
-        "0",
-        "0.5",
-        "0123.0",
-        "123.",
-        ".123",
-        "1.2.3",
-        "12a",
-        ""
-    };
-    for (const std::string& number : numbers) {
-        std::cout << number << " " << bool(isValidNumber(number)) << std::endl;
+void printTokens(const std::vector<Token>& tokens) {
+    for (const Token& token : tokens) {
+        std::cout << token.lexeme << " ";
     }
+    std::cout << std::endl;
+}
+
+int main() {
+    Lexer lexer;
+    std::string expression;
+
+    while (std::cout << ">>> " and
+           std::getline(std::cin, expression)) {
+
+        if (expression == "exit") break;
+
+        try {
+            std::vector<Token> tokens = lexer.tokenize(expression);
+
+            std::cout << "Tokens: ";
+            printTokens(tokens);
+        }
+        catch (const std::exception& e) {
+            std::cout << e.what() << std::endl;
+        }
+    }
+
     return 0;
 }
