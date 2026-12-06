@@ -3,6 +3,7 @@
 #include <vector>
 #include <exception>
 #include "Lexer.h"
+#include "SyntaxAnalyzer.h"
 
 void printTokens(const std::vector<Token>& tokens) {
     for (const Token& token : tokens) {
@@ -13,6 +14,7 @@ void printTokens(const std::vector<Token>& tokens) {
 
 int main() {
     Lexer lexer;
+    SyntaxAnalyzer syntaxAnalyzer;
     std::string expression;
 
     while (std::cout << ">>> " and
@@ -25,6 +27,10 @@ int main() {
 
             std::cout << "Tokens: ";
             printTokens(tokens);
+
+            syntaxAnalyzer.validate(tokens);
+
+            std::cout << "Syntax: OK" << std::endl;
         }
         catch (const std::exception& e) {
             std::cout << e.what() << std::endl;
